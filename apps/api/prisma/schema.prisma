@@ -1,0 +1,241 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Users & Auth ──
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum Module {
+  SOCIALS
+  ATTENDANCE
+  AUDIT
+  STORAGE
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  surname   String
+  role      Role     @default(STAFF)
+  modules   Module[] @default([])
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  refreshTokens RefreshToken[]
+  otpTokens     OtpToken[]
+  auditLogs     AuditLog[]     @relation("AuditActor")
+  socialPosts   SocialPost[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model OtpToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  otpHash   String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("otp_tokens")
+}
+
+// ── Socials ──
+
+enum SocialPlatform {
+  TIKTOK
+  INSTAGRAM
+  FACEBOOK
+}
+
+enum PostStatus {
+  DRAFT
+  QUEUED
+  PUBLISHING
+  PUBLISHED
+  FAILED
+}
+
+enum TargetStatus {
+  PENDING
+  PUBLISHING
+  PUBLISHED
+  FAILED
+}
+
+model SocialAccount {
+  id              String         @id @default(uuid())
+  platform        SocialPlatform
+  platformUserId  String
+  accountName     String
+  accessToken     String         // encrypted at rest
+  refreshToken    String?        // encrypted at rest
+  tokenExpiresAt  DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  targets SocialPostTarget[]
+
+  @@unique([platform, platformUserId])
+  @@map("social_accounts")
+}
+
+model SocialPost {
+  id          String     @id @default(uuid())
+  caption     String
+  mediaUrls   String[]
+  status      PostStatus @default(DRAFT)
+  scheduledAt DateTime?
+  createdById String
+  createdBy   User       @relation(fields: [createdById], references: [id])
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  targets SocialPostTarget[]
+
+  @@index([createdById])
+  @@map("social_posts")
+}
+
+model SocialPostTarget {
+  id             String         @id @default(uuid())
+  postId         String
+  post           SocialPost     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  accountId      String
+  account        SocialAccount  @relation(fields: [accountId], references: [id])
+  platform       SocialPlatform
+  status         TargetStatus   @default(PENDING)
+  platformPostId String?
+  errorMessage   String?
+  attempts       Int            @default(0)
+  publishedAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([postId])
+  @@index([accountId])
+  @@map("social_post_targets")
+}
+
+// ── Attendance ──
+
+enum SessionStatus {
+  OPEN
+  CLOSED
+}
+
+model AttendanceSession {
+  id          String        @id @default(uuid())
+  centerName  String
+  province    String
+  grade       String
+  description String?
+  sessionDate DateTime      @db.Date
+  status      SessionStatus @default(OPEN)
+  createdById String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  attendees Attendee[]
+
+  @@index([createdById])
+  @@map("attendance_sessions")
+}
+
+model Attendee {
+  id          String   @id @default(uuid())
+  sessionId   String
+  session     AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  name        String
+  surname     String
+  highSchool  String   @default("")
+  contactNo   String
+  email       String
+  gender      String
+  idNumber    String
+  submittedAt DateTime @default(now())
+
+  @@unique([sessionId, idNumber])
+  @@index([sessionId])
+  @@map("attendees")
+}
+
+// ── Notifications ──
+
+enum NotificationPriority {
+  URGENT
+  SYSTEM
+  GENERAL
+}
+
+model Notification {
+  id        String               @id @default(uuid())
+  title     String
+  body      String
+  priority  NotificationPriority @default(GENERAL)
+  createdById String
+  createdBy   User               @relation(fields: [createdById], references: [id])
+  createdAt DateTime             @default(now())
+
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+// ── System Settings ──
+
+model SystemSetting {
+  key       String   @id
+  value     String   // encrypted for sensitive values
+  updatedAt DateTime @updatedAt
+
+  @@map("system_settings")
+}
+
+// ── Audit ──
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  module     String
+  action     String
+  actorId    String?
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  resourceId String?
+  ipAddress  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([module])
+  @@index([action])
+  @@index([actorId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
