@@ -1,6 +1,6 @@
 # Boundless Hub
 
-Internal management platform I built for Boundless Tech. Handles attendance tracking, social media scheduling, file storage (Google Drive), and team admin stuff — all in one place.
+Internal management platform I built for Boundless Tech. Handles attendance tracking, social media scheduling, file storage (Google Drive), and team admin stuff - all in one place.
 
 ## Tech Stack
 
@@ -11,12 +11,12 @@ Internal management platform I built for Boundless Tech. Handles attendance trac
 
 ## What it does
 
-- **Attendance** — Create sessions, generate a public tablet link for people to sign in. QR code support.
-- **Social Media** — Schedule and publish posts to Facebook, Instagram, TikTok. Queue-based with BullMQ workers.
-- **Storage** — Browse, upload, download files from the company Google Drive via service account integration. Image grid with preview lightbox.
-- **Audit Log** — Tracks every action across the platform. Filterable by module, user, date range.
-- **Team Management** — RBAC with Admin/Staff roles and per-module access control (Attendance, Socials, Storage, Audit).
-- **Notifications** — Internal notification system for the team.
+- **Attendance** - Create sessions, generate a public tablet link for people to sign in. QR code support.
+- **Social Media** - Schedule and publish posts to Facebook, Instagram, TikTok. Queue-based with BullMQ workers.
+- **Storage** - Browse, upload, download files from the company Google Drive via service account integration. Image grid with preview lightbox.
+- **Audit Log** - Tracks every action across the platform. Filterable by module, user, date range.
+- **Team Management** - RBAC with Admin/Staff roles and per-module access control (Attendance, Socials, Storage, Audit).
+- **Notifications** - Internal notification system for the team.
 
 ## Project Structure
 
@@ -70,7 +70,7 @@ pnpm dev
 
 ## Environment
 
-Copy `.env.example` to `.env` — the defaults work for local dev out of the box. For Google Drive storage, add your service account credentials through the Settings page in the app.
+Copy `.env.example` to `.env` - the defaults work for local dev out of the box. For Google Drive storage, add your service account credentials through the Settings page in the app.
 
 ## Notes
 
