@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Inject } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Queue } from 'bullmq';
 import { PrismaService } from '../../database/prisma.service';
 import { PostStatus, TargetStatus, SocialPlatform } from '@prisma/client';
 
@@ -8,6 +9,7 @@ export class SocialsService {
   constructor(
     private prisma: PrismaService,
     private events: EventEmitter2,
+    @Inject('SOCIAL_PUBLISH_QUEUE') private socialQueue: Queue,
   ) {}
 
   async createPost(
@@ -38,7 +40,30 @@ export class SocialsService {
       include: { targets: true },
     });
 
-    // TODO: Push jobs to BullMQ social-publish queue
+    // Dispatch a BullMQ job for each target
+    for (const target of post.targets) {
+      const account = accounts.find((a) => a.id === target.accountId);
+      if (!account) continue;
+
+      await this.socialQueue.add(
+        `publish-${target.id}`,
+        {
+          targetId: target.id,
+          platform: target.platform,
+          caption: data.caption,
+          mediaUrls: data.mediaUrls,
+          accountId: account.id,
+          accessToken: account.accessToken,
+          platformUserId: account.platformUserId,
+          accountName: account.accountName,
+        },
+        {
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 5000 },
+          ...(data.scheduledAt ? { delay: new Date(data.scheduledAt).getTime() - Date.now() } : {}),
+        },
+      );
+    }
 
     this.events.emit('audit.log', {
       module: 'SOCIALS',
@@ -89,10 +114,5 @@ export class SocialsService {
       select: { id: true, platform: true, accountName: true, tokenExpiresAt: true, createdAt: true },
       orderBy: { createdAt: 'desc' },
     });
-  }
-
-  async getPresignedUrl(_fileName: string, _contentType: string) {
-    // TODO: Implement S3 presigned URL generation
-    return { uploadUrl: 'https://placeholder.local/upload', fileKey: 'placeholder' };
   }
 }

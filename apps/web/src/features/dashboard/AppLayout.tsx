@@ -1,5 +1,8 @@
+import { useState, useRef, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { adminApi, type Notification } from '@/features/admin/api';
 
 const NAV_ITEMS = [
   { path: '/', label: 'Operations', icon: 'space_dashboard' },
@@ -14,6 +17,25 @@ const NAV_ITEMS = [
 export function AppLayout() {
   const { user, logout } = useAuth();
   const location = useLocation();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+
+  const { data: notifications = [] } = useQuery({
+    queryKey: ['notifications-dropdown'],
+    queryFn: () => adminApi.listNotifications(10),
+    refetchInterval: 30000,
+  });
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
 
   const visibleNav = NAV_ITEMS.filter(
     (item) => !item.adminOnly || user?.role === 'ADMIN',
@@ -24,6 +46,18 @@ export function AppLayout() {
       return user?.role === 'ADMIN' || user?.modules?.includes(module);
     },
   );
+
+  const priorityStyles: Record<string, string> = {
+    URGENT: 'bg-red-100 text-red-700 border-red-200',
+    SYSTEM: 'bg-blue-100 text-blue-700 border-blue-200',
+    GENERAL: 'bg-slate-100 text-slate-700 border-slate-200',
+  };
+
+  const priorityIcons: Record<string, string> = {
+    URGENT: 'priority_high',
+    SYSTEM: 'info',
+    GENERAL: 'chat_bubble',
+  };
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -51,26 +85,77 @@ export function AppLayout() {
                 <span className="material-symbols-outlined text-[16px]">power_settings_new</span>
                 <span>Logout</span>
               </button>
-              <span className="relative flex items-center gap-1.5 text-blue-200 hover:text-white transition-colors text-xs cursor-pointer">
-                <span className="material-symbols-outlined text-[16px]">notifications</span>
-                <span>Notifications</span>
-                <span className="w-2 h-2 rounded-full bg-orange-500 absolute -top-0.5 right-0 ring-2 ring-[#1E3A8A]" />
-              </span>
             </div>
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="text-right hidden sm:block">
-              <div className="text-sm font-medium text-white leading-tight">
-                {user?.name} {user?.surname}
-              </div>
-              <div className="text-[11px] text-blue-200 opacity-90 leading-tight">
-                {user?.email}
-              </div>
+            {/* Notifications dropdown */}
+            <div ref={notifRef} className="relative">
+              <button
+                onClick={() => setNotifOpen(!notifOpen)}
+                className="relative flex items-center gap-1.5 text-blue-200 hover:text-white transition-colors text-xs cursor-pointer p-1.5 rounded-lg hover:bg-white/10"
+              >
+                <span className="material-symbols-outlined text-[20px]">notifications</span>
+                {notifications.length > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-orange-500 text-white text-[10px] font-bold ring-2 ring-[#1E3A8A] px-1">
+                    {notifications.length > 9 ? '9+' : notifications.length}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50">
+                  <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span className="text-sm font-bold text-slate-900">Notifications</span>
+                    <span className="text-[11px] text-slate-400">{notifications.length} messages</span>
+                  </div>
+
+                  <div className="max-h-80 overflow-y-auto">
+                    {notifications.length === 0 ? (
+                      <div className="px-4 py-8 text-center">
+                        <span className="material-symbols-outlined text-slate-300 text-[32px]">notifications_off</span>
+                        <p className="text-sm text-slate-400 mt-2">No notifications</p>
+                      </div>
+                    ) : (
+                      notifications.map((n: Notification) => (
+                        <div key={n.id} className="px-4 py-3 border-b border-slate-50 last:border-0 hover:bg-slate-50 transition-colors">
+                          <div className="flex items-start gap-3">
+                            <div className={`mt-0.5 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 border ${priorityStyles[n.priority] || priorityStyles.GENERAL}`}>
+                              <span className="material-symbols-outlined text-[14px]">{priorityIcons[n.priority] || 'chat_bubble'}</span>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm font-semibold text-slate-900 truncate">{n.title}</div>
+                              <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">{n.body}</div>
+                              <div className="flex items-center gap-2 mt-1.5">
+                                <span className="text-[10px] text-slate-400">
+                                  {n.createdBy.name} {n.createdBy.surname}
+                                </span>
+                                <span className="text-[10px] text-slate-300">·</span>
+                                <span className="text-[10px] text-slate-400">
+                                  {formatTimeAgo(n.createdAt)}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
+
             <div className="h-8 w-px bg-white/20 hidden sm:block" />
+
             <div className="flex items-center gap-3">
-              <span className="font-bold tracking-tight text-white uppercase hidden lg:inline-block text-sm">Boundless Hub</span>
+              <div className="text-right hidden sm:block">
+                <div className="text-sm font-medium text-white leading-tight">
+                  {user?.name} {user?.surname}
+                </div>
+                <div className="text-[11px] text-blue-200 opacity-90 leading-tight">
+                  {user?.email}
+                </div>
+              </div>
               <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center">
                 <span className="material-symbols-outlined text-white text-[18px]">person</span>
               </div>
@@ -117,4 +202,16 @@ export function AppLayout() {
       </div>
     </div>
   );
+}
+
+function formatTimeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(dateStr).toLocaleDateString('en-ZA');
 }

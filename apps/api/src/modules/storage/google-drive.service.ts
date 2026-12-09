@@ -56,6 +56,8 @@ export class GoogleDriveService {
         fields: 'files(id, name, mimeType, size, modifiedTime, iconLink, thumbnailLink, webViewLink, parents)',
         orderBy: 'folder,name',
         pageSize: 100,
+        supportsAllDrives: true,
+        includeItemsFromAllDrives: true,
       });
 
       return (res.data.files || []).map((f) => ({
@@ -88,6 +90,7 @@ export class GoogleDriveService {
         parents: [parentId || credentials.rootFolderId || 'root'],
       },
       fields: 'id, name, mimeType, webViewLink',
+      supportsAllDrives: true,
     });
 
     return res.data;
@@ -103,16 +106,18 @@ export class GoogleDriveService {
     const credentials = await this.getCredentials();
 
     try {
+      const parent = parentId || credentials.rootFolderId || 'root';
       const res = await drive.files.create({
         requestBody: {
           name: fileName,
-          parents: [parentId || credentials.rootFolderId || 'root'],
+          parents: [parent],
         },
         media: {
           mimeType,
           body: Readable.from(buffer),
         },
         fields: 'id, name, mimeType, size, webViewLink, thumbnailLink',
+        supportsAllDrives: true,
       });
 
       return res.data;
@@ -126,7 +131,7 @@ export class GoogleDriveService {
 
   async deleteFile(fileId: string): Promise<void> {
     const drive = await this.getDriveClient();
-    await drive.files.delete({ fileId });
+    await drive.files.delete({ fileId, supportsAllDrives: true });
   }
 
   async downloadFile(fileId: string): Promise<{ stream: Readable; name: string; mimeType: string }> {
@@ -136,6 +141,7 @@ export class GoogleDriveService {
       const meta = await drive.files.get({
         fileId,
         fields: 'id, name, mimeType',
+        supportsAllDrives: true,
       });
 
       const googleDocTypes: Record<string, string> = {
@@ -148,7 +154,6 @@ export class GoogleDriveService {
       const exportType = googleDocTypes[fileMimeType];
 
       if (exportType) {
-        // Google Docs types need to be exported
         const res = await drive.files.export(
           { fileId, mimeType: exportType },
           { responseType: 'stream' },
@@ -161,9 +166,8 @@ export class GoogleDriveService {
         };
       }
 
-      // Regular files — download directly
       const res = await drive.files.get(
-        { fileId, alt: 'media' },
+        { fileId, alt: 'media', supportsAllDrives: true },
         { responseType: 'stream' },
       );
 
@@ -180,12 +184,25 @@ export class GoogleDriveService {
     }
   }
 
+  async makePublic(fileId: string): Promise<void> {
+    const drive = await this.getDriveClient();
+    await drive.permissions.create({
+      fileId,
+      supportsAllDrives: true,
+      requestBody: {
+        role: 'reader',
+        type: 'anyone',
+      },
+    });
+  }
+
   async renameFile(fileId: string, newName: string): Promise<any> {
     const drive = await this.getDriveClient();
     const res = await drive.files.update({
       fileId,
       requestBody: { name: newName },
       fields: 'id, name, mimeType',
+      supportsAllDrives: true,
     });
     return res.data;
   }

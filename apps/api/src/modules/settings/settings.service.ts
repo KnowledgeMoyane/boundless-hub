@@ -79,6 +79,12 @@ export class SettingsService {
     return { message: 'Settings updated', updatedKeys: updates.map((u) => u.key) };
   }
 
+  /** Get a raw (unmasked) setting value from DB, falling back to env var */
+  async getRawSetting(key: string): Promise<string> {
+    const setting = await this.prisma.systemSetting.findUnique({ where: { key } });
+    return setting?.value || process.env[key] || '';
+  }
+
   async getSocialSettings() {
     return this.getSettingsGroup(SOCIAL_SETTINGS_KEYS);
   }

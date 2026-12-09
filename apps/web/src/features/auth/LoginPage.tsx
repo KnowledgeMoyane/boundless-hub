@@ -34,8 +34,12 @@ export function LoginPage() {
         <div className="relative w-full h-[450px] lg:h-full rounded-2xl lg:rounded-3xl overflow-hidden flex flex-col justify-between p-8 sm:p-12 lg:p-16 border border-slate-800/60 shadow-inner bg-slate-900">
           {/* Background image */}
           <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-            <div className="w-full h-full bg-gradient-to-br from-brand-blue/30 via-slate-900 to-brand-navy" />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/70 to-slate-950/60" />
+            <img
+              src="/images/boundless-team.jpg"
+              alt=""
+              className="w-full h-full object-cover blur-[2px] scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/70 to-slate-950/50" />
           </div>
 
           {/* Logo */}

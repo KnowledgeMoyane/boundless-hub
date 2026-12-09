@@ -13,6 +13,7 @@ const MODULES = [
     icon: 'campaign',
     description: 'Multi-Platform Publishing | TikTok | Instagram | Facebook',
     gradient: 'from-blue-600 to-indigo-800',
+    bgImage: '/images/social-3.jpg',
   },
   {
     id: 'attendance',
@@ -22,6 +23,7 @@ const MODULES = [
     icon: 'how_to_reg',
     description: 'School Sessions | Digital Sign-In | Facilitator Logs',
     gradient: 'from-emerald-600 to-teal-800',
+    bgImage: '/images/social-2.jpg',
   },
   {
     id: 'storage',
@@ -31,6 +33,7 @@ const MODULES = [
     icon: 'cloud',
     description: 'Google Drive | File Management | Shared Documents',
     gradient: 'from-cyan-600 to-blue-800',
+    bgImage: '/images/social-1.jpg',
   },
   {
     id: 'audit',
@@ -40,6 +43,7 @@ const MODULES = [
     icon: 'fact_check',
     description: 'Activity Logs | System Reports | Compliance',
     gradient: 'from-slate-600 to-slate-800',
+    bgImage: '/images/boundless-team.jpg',
     adminOnly: true,
   },
 ];
@@ -115,7 +119,12 @@ export function DashboardPage() {
               to={m.path}
               className="group relative block aspect-video w-full overflow-hidden bg-slate-800 shadow-md hover:shadow-xl transition-all duration-300 rounded-lg"
             >
-              <div className={`absolute inset-0 bg-gradient-to-br ${m.gradient} opacity-80`} />
+              <img
+                src={m.bgImage}
+                alt=""
+                className="absolute inset-0 w-full h-full object-cover blur-[3px] scale-110 group-hover:scale-115 group-hover:blur-[2px] transition-all duration-500"
+              />
+              <div className={`absolute inset-0 bg-gradient-to-br ${m.gradient} opacity-60 group-hover:opacity-50 transition-opacity duration-300`} />
               <div className="absolute top-3 left-3 bg-[#1E3A8A]/90 backdrop-blur-sm text-white px-2 py-1 flex items-center gap-1.5 shadow-sm rounded">
                 <span className="material-symbols-outlined text-[15px]">{m.icon}</span>
                 <span className="text-[11px] uppercase tracking-wider font-semibold">Workspace {m.workspace}</span>

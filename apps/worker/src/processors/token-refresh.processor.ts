@@ -15,7 +15,7 @@ export function createTokenRefreshWorker(connection: IORedis) {
       const { accountId, platform, refreshToken } = job.data;
       console.log(`[Token Refresh] Refreshing ${platform} token for account ${accountId}`);
 
-      const adapter = getAdapter(platform);
+      const adapter = await getAdapter(platform);
       const tokens = await adapter.refreshAccessToken(refreshToken);
 
       console.log(`[Token Refresh] Account ${accountId} refreshed, expires: ${tokens.expiresAt}`);

@@ -36,6 +36,14 @@ export const socialsApi = {
   createPost: (data: any) => apiClient.post<SocialPost>('/socials/posts', data).then((r) => r.data),
   deletePost: (id: string) => apiClient.delete(`/socials/posts/${id}`),
   listAccounts: () => apiClient.get<SocialAccount[]>('/socials/accounts').then((r) => r.data),
-  presignMedia: (data: { fileName: string; contentType: string }) =>
-    apiClient.post<{ uploadUrl: string; fileKey: string }>('/socials/media/presign', data).then((r) => r.data),
+  connectFacebook: () => apiClient.get<{ url: string }>('/socials/auth/facebook').then((r) => r.data),
+  uploadMedia: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.post<{ filePath: string; name: string; mimeType: string }>(
+      '/socials/media/upload',
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    ).then((r) => r.data);
+  },
 };

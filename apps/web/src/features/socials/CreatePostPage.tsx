@@ -29,15 +29,25 @@ export function CreatePostPage() {
     queryFn: socialsApi.listAccounts,
   });
 
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState('');
+
   const mutation = useMutation({
     mutationFn: async () => {
       if (!caption.trim()) throw new Error('Caption is required');
       if (mediaFiles.length === 0) throw new Error('At least one media file is required');
       if (selectedPlatforms.length === 0) throw new Error('Select at least one platform');
 
-      // For now, create object URLs as placeholders
-      // In production this would upload to S3 via presigned URLs first
-      const mediaUrls = mediaFiles.map((m) => m.previewUrl);
+      // Upload each file to the API and get public URLs
+      setUploading(true);
+      const mediaUrls: string[] = [];
+      for (let i = 0; i < mediaFiles.length; i++) {
+        setUploadProgress(`Uploading file ${i + 1} of ${mediaFiles.length}...`);
+        const result = await socialsApi.uploadMedia(mediaFiles[i].file);
+        mediaUrls.push(result.filePath);
+      }
+      setUploadProgress('Creating post...');
+      setUploading(false);
 
       return socialsApi.createPost({
         caption,
@@ -46,7 +56,7 @@ export function CreatePostPage() {
       });
     },
     onSuccess: () => navigate('/socials'),
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => { setError(e.message); setUploading(false); setUploadProgress(''); },
   });
 
   const togglePlatform = (platform: string) => {
@@ -217,10 +227,10 @@ export function CreatePostPage() {
             <button
               type="button"
               onClick={() => mutation.mutate()}
-              disabled={mutation.isPending}
+              disabled={mutation.isPending || uploading}
               className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors disabled:opacity-60"
             >
-              {mutation.isPending ? 'Publishing...' : 'Publish Post'}
+              {uploading ? uploadProgress : mutation.isPending ? 'Publishing...' : 'Publish Post'}
             </button>
             <button
               type="button"
